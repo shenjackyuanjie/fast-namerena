@@ -29,6 +29,7 @@ export class BattleSession {
         return takeFromExternrefTable0(ret[0]);
     }
     /**
+     * 已发出的可见帧数。
      * @returns {number}
      */
     frames_emitted() {
@@ -55,6 +56,7 @@ export class BattleSession {
         return ret !== 0;
     }
     /**
+     * 是否发生 sticky Runtime 失败。
      * @returns {boolean}
      */
     is_failed() {
@@ -62,6 +64,7 @@ export class BattleSession {
         return ret !== 0;
     }
     /**
+     * 是否正常结束。
      * @returns {boolean}
      */
     is_finished() {
@@ -69,6 +72,7 @@ export class BattleSession {
         return ret !== 0;
     }
     /**
+     * 是否被安全截断。
      * @returns {boolean}
      */
     is_truncated() {
@@ -105,6 +109,14 @@ export class BattleSession {
         return takeFromExternrefTable0(ret[0]);
     }
     /**
+     * 当前等待指令的实体；暂停不是终局。
+     * @returns {number | undefined}
+     */
+    paused_actor() {
+        const ret = wasm.battlesession_paused_actor(this.__wbg_ptr);
+        return ret === Number.MAX_SAFE_INTEGER ? undefined : ret;
+    }
+    /**
      * 读取正常 terminal 结果，运行中或失败时返回 JS null。
      * @returns {BattleResult | null}
      */
@@ -116,6 +128,7 @@ export class BattleSession {
         return takeFromExternrefTable0(ret[0]);
     }
     /**
+     * 已推进的回合数。
      * @returns {number}
      */
     rounds_advanced() {
@@ -123,6 +136,19 @@ export class BattleSession {
         return ret >>> 0;
     }
     /**
+     * 大逃杀在开局设置各角色当前 HP，最大 HP 保持原始构建值。
+     * @param {Uint32Array} packet
+     */
+    set_initial_hp(packet) {
+        const ptr0 = passArray32ToWasm0(packet, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.battlesession_set_initial_hp(this.__wbg_ptr, ptr0, len0);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * 当前战斗状态（序列化为 JS 值）。
      * @returns {BattleStatus}
      */
     status() {
@@ -133,6 +159,7 @@ export class BattleSession {
         return takeFromExternrefTable0(ret[0]);
     }
     /**
+     * 停止原因；无原因时返回 JS null。
      * @returns {BattleStopReason | null}
      */
     stop_reason() {
@@ -141,6 +168,18 @@ export class BattleSession {
             throw takeFromExternrefTable0(ret[1]);
         }
         return takeFromExternrefTable0(ret[0]);
+    }
+    /**
+     * 为暂停实体提交与批量接口相同的指令，再调用 next_frame 继续。
+     * @param {number} actor
+     * @param {number} skill
+     * @param {number} packed_mp
+     */
+    submit_action(actor, skill, packed_mp) {
+        const ret = wasm.battlesession_submit_action(this.__wbg_ptr, actor, skill, packed_mp);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
     }
 }
 if (Symbol.dispose) BattleSession.prototype[Symbol.dispose] = BattleSession.prototype.free;
@@ -160,6 +199,7 @@ export class FightSession {
         wasm.__wbg_fightsession_free(ptr, 0);
     }
     /**
+     * 是否已终止（含截断）。
      * @returns {boolean}
      */
     is_done() {
@@ -167,6 +207,7 @@ export class FightSession {
         return ret !== 0;
     }
     /**
+     * 是否正常结束。
      * @returns {boolean}
      */
     is_finished() {
@@ -174,6 +215,7 @@ export class FightSession {
         return ret !== 0;
     }
     /**
+     * JS 构造函数：创建战斗会话并安装 panic hook。
      * @param {string} raw_input
      * @param {FightOptions | null} [options]
      */
@@ -189,6 +231,7 @@ export class FightSession {
         return this;
     }
     /**
+     * 玩家元数据列表。
      * @returns {PlayerMeta[]}
      */
     players() {
@@ -201,6 +244,7 @@ export class FightSession {
         return v1;
     }
     /**
+     * 运行到结束（可限制轮数），返回完整回放。
      * @param {number | null} [limit]
      * @returns {FightReplay}
      */
@@ -212,6 +256,7 @@ export class FightSession {
         return takeFromExternrefTable0(ret[0]);
     }
     /**
+     * 当前玩家状态列表。
      * @returns {PlayerState[]}
      */
     state() {
@@ -224,6 +269,7 @@ export class FightSession {
         return v1;
     }
     /**
+     * 推进一个可见回合并返回该帧。
      * @returns {RoundFrame}
      */
     step() {
@@ -234,6 +280,7 @@ export class FightSession {
         return takeFromExternrefTable0(ret[0]);
     }
     /**
+     * 胜者 ID 列表。
      * @returns {WinnerIds}
      */
     winner_ids() {
@@ -245,6 +292,60 @@ export class FightSession {
     }
 }
 if (Symbol.dispose) FightSession.prototype[Symbol.dispose] = FightSession.prototype.free;
+
+/**
+ * 可步进的 10000 场交互评分。宿主负责调度与释放，长批次建议在 Worker 中执行。
+ */
+export class ScoreTestSession {
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        ScoreTestSessionFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_scoretestsession_free(ptr, 0);
+    }
+    /**
+     * 传入剥掉指令后的单队名字文本；enhanced 默认 false，仅控制陪测角色。
+     * @param {string} raw_input
+     * @param {boolean | null} [enhanced]
+     */
+    constructor(raw_input, enhanced) {
+        const ptr0 = passStringToWasm0(raw_input, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.scoretestsession_new(ptr0, len0, isLikeNone(enhanced) ? 0xFFFFFF : enhanced ? 1 : 0);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        this.__wbg_ptr = ret[0];
+        ScoreTestSessionFinalization.register(this, this.__wbg_ptr, this);
+        return this;
+    }
+    /**
+     * 复制当前累计评分和技能／动作频率。
+     * @returns {ScoreTestProgress}
+     */
+    progress() {
+        const ret = wasm.scoretestsession_progress(this.__wbg_ptr);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return takeFromExternrefTable0(ret[0]);
+    }
+    /**
+     * 同步推进至多 batch_size 场，场次数达到 10000 后不再推进。
+     * @param {number} batch_size
+     */
+    step(batch_size) {
+        const ret = wasm.scoretestsession_step(this.__wbg_ptr, batch_size);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+}
+if (Symbol.dispose) ScoreTestSession.prototype[Symbol.dispose] = ScoreTestSession.prototype.free;
 
 /**
  * 保存准备阵容与累计统计的分批胜率对象，不自行创建 Worker 或异步调度。
@@ -264,6 +365,7 @@ export class WinRateSession {
         wasm.__wbg_winratesession_free(ptr, 0);
     }
     /**
+     * 会话使用的评估口径。
      * @returns {number}
      */
     eval_rq() {
@@ -271,6 +373,7 @@ export class WinRateSession {
         return ret;
     }
     /**
+     * 是否已完成全部轮数。
      * @returns {boolean}
      */
     is_finished() {
@@ -278,6 +381,7 @@ export class WinRateSession {
         return ret !== 0;
     }
     /**
+     * JS 构造函数：创建胜率会话并安装 panic hook。
      * @param {string} raw_input
      * @param {number} total_rounds
      * @param {WinRateOptions | null} [options]
@@ -294,6 +398,7 @@ export class WinRateSession {
         return this;
     }
     /**
+     * 当前进度快照。
      * @returns {WinRateProgress}
      */
     progress() {
@@ -330,6 +435,7 @@ export class WinRateSession {
 if (Symbol.dispose) WinRateSession.prototype[Symbol.dispose] = WinRateSession.prototype.free;
 
 /**
+ * 批量计算选手组对靶子组的平均胜率，按标签返回汇总。
  * @param {string[]} target_groups
  * @param {string[]} player_groups
  * @param {number} total_rounds
@@ -403,6 +509,54 @@ export function battle_replay(raw_input, options) {
 }
 
 /**
+ * 卡牌前端的兼容入口：入参校验与 [`battle_replay_with_actions`] 相同，运行时语义更宽松。
+ *
+ * 点名的技能放不出来（未装备、MP 不足）时降级为普通攻击，并在战报里写
+ * 「\[1\]的指定技能无法生效，改为普通攻击」；选不出目标时暂停并保留这一手。
+ * 非法三元组、编号越界与不存在的行动者仍然抛 INVALID_ARGUMENT。
+ * @param {string} raw_input
+ * @param {Uint32Array} actions
+ * @param {BattleOptions | null} [options]
+ * @returns {BattleReplay}
+ */
+export function battle_replay_forced(raw_input, actions, options) {
+    const ptr0 = passStringToWasm0(raw_input, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ptr1 = passArray32ToWasm0(actions, wasm.__wbindgen_malloc);
+    const len1 = WASM_VECTOR_LEN;
+    const ret = wasm.battle_replay_forced(ptr0, len0, ptr1, len1, isLikeNone(options) ? 0 : addToExternrefTable0(options));
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return takeFromExternrefTable0(ret[0]);
+}
+
+/**
+ * 用外部行动脚本收集回放；`actions` 是 `[actor, skill, packed]` 三元组。
+ *
+ * skill 用 overlay 的公开编号 0..24，255 表示普通攻击；packed 低字节是抽牌时掷好的
+ * MP 消耗（传 0 表示由引擎现场掷），高字节是药水编号。受控单位缺指令时返回
+ * `paused_actor`，此时 `stop_reason` 为 `"paused"`，但 `status` 仍是 `"running"`、
+ * `finished` 为 false；追加指令后重新调用即可。脚本为空时与 [`battle_replay`] 等价。
+ * @param {string} raw_input
+ * @param {Uint32Array} actions
+ * @param {BattleOptions | null} [options]
+ * @returns {BattleReplay}
+ */
+export function battle_replay_with_actions(raw_input, actions, options) {
+    const ptr0 = passStringToWasm0(raw_input, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ptr1 = passArray32ToWasm0(actions, wasm.__wbindgen_malloc);
+    const len1 = WASM_VECTOR_LEN;
+    const ret = wasm.battle_replay_with_actions(ptr0, len0, ptr1, len1, isLikeNone(options) ? 0 : addToExternrefTable0(options));
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return takeFromExternrefTable0(ret[0]);
+}
+
+/**
+ * 返回 tswn_core 的版本号。
  * @returns {string}
  */
 export function core_version() {
@@ -419,6 +573,7 @@ export function core_version() {
 }
 
 /**
+ * 用默认 custom runtime 运行一次规范化对局，返回标准化运行结果。
  * @param {string} raw_input
  * @param {number} max_rounds
  * @returns {RuntimeNormalizedRunView}
@@ -434,6 +589,7 @@ export function default_custom_runtime_normalized_run(raw_input, max_rounds) {
 }
 
 /**
+ * 返回普通对局的默认评估口径。
  * @returns {number}
  */
 export function default_eval_rq() {
@@ -475,6 +631,24 @@ export function fight_summary(raw_input, options) {
 }
 
 /**
+ * 返回 forced action 的命中计数（诊断用）。
+ * @returns {number}
+ */
+export function forced_hits() {
+    const ret = wasm.forced_hits();
+    return ret >>> 0;
+}
+
+/**
+ * 返回 forced action 的触发计数（诊断用）。
+ * @returns {number}
+ */
+export function forced_taken() {
+    const ret = wasm.forced_taken();
+    return ret >>> 0;
+}
+
+/**
  * 按 against 顺序同步比较 target 与每个对手，每项文本表示一个多行队伍。
  * 任一对局失败则整次调用抛错，不返回已完成的数组前缀。
  * @param {string} target
@@ -498,6 +672,7 @@ export function group_win_rate(target, against, total_rounds, options) {
 }
 
 /**
+ * 计算 target 对多个 against 的胜率汇总，可指定总轮数与 eval_rq。
  * @param {string} target
  * @param {string[]} against
  * @param {number} total_rounds
@@ -606,6 +781,7 @@ export function namer_pf(raw_input, total_rounds, modes, keep_rq, thread) {
 }
 
 /**
+ * 计算选手与队友组合的配对表现，返回逐项结果。
  * @param {string[]} target_groups
  * @param {string[]} players
  * @param {string[]} teammates
@@ -766,6 +942,7 @@ export function to_diy_batch(names, old, minions) {
 }
 
 /**
+ * 返回本 crate 的版本号。
  * @returns {string}
  */
 export function version() {
@@ -781,11 +958,15 @@ export function version() {
     }
 }
 
+/**
+ * WASM 模块入口：安装 panic hook。
+ */
 export function wasm_start() {
     wasm.wasm_start();
 }
 
 /**
+ * 返回胜率计算的评估口径。
  * @returns {number}
  */
 export function win_rate_eval_rq() {
@@ -1022,6 +1203,9 @@ const BattleSessionFinalization = (typeof FinalizationRegistry === 'undefined')
 const FightSessionFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_fightsession_free(ptr, 1));
+const ScoreTestSessionFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_scoretestsession_free(ptr, 1));
 const WinRateSessionFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_winratesession_free(ptr, 1));
@@ -1133,6 +1317,14 @@ function getStringFromWasm0(ptr, len) {
     return decodeText(ptr >>> 0, len);
 }
 
+let cachedUint32ArrayMemory0 = null;
+function getUint32ArrayMemory0() {
+    if (cachedUint32ArrayMemory0 === null || cachedUint32ArrayMemory0.byteLength === 0) {
+        cachedUint32ArrayMemory0 = new Uint32Array(wasm.memory.buffer);
+    }
+    return cachedUint32ArrayMemory0;
+}
+
 let cachedUint8ArrayMemory0 = null;
 function getUint8ArrayMemory0() {
     if (cachedUint8ArrayMemory0 === null || cachedUint8ArrayMemory0.byteLength === 0) {
@@ -1143,6 +1335,13 @@ function getUint8ArrayMemory0() {
 
 function isLikeNone(x) {
     return x === undefined || x === null;
+}
+
+function passArray32ToWasm0(arg, malloc) {
+    const ptr = malloc(arg.length * 4, 4) >>> 0;
+    getUint32ArrayMemory0().set(arg, ptr / 4);
+    WASM_VECTOR_LEN = arg.length;
+    return ptr;
 }
 
 function passArrayF64ToWasm0(arg, malloc) {
@@ -1241,6 +1440,7 @@ function __wbg_finalize_init(instance, module) {
     wasmModule = module;
     cachedDataViewMemory0 = null;
     cachedFloat64ArrayMemory0 = null;
+    cachedUint32ArrayMemory0 = null;
     cachedUint8ArrayMemory0 = null;
     wasm.__wbindgen_start();
     return wasm;
