@@ -22,11 +22,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Single deploy job since we're just deploying
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  # 构建与上传拆成独立 job：上传与部署放在同一个 job 内时，deploy-pages 会在
+  # artifact 元数据尚未索引完成时查询，稳定报 No artifacts named "github-pages"。
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -35,7 +33,7 @@ jobs:
           fetch-depth: 0
       - name: 运行部署脚本
         run: python3 deploy.py
-        
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
@@ -43,6 +41,14 @@ jobs:
         with:
           # Upload entire repository
           path: '.'
+
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
