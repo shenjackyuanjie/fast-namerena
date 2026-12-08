@@ -51,6 +51,37 @@
     padding: 8px 10px 20px;
 }
 
+.score-test-names {
+    padding: 8px 12px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.score-test-result {
+    margin-top: 10px;
+    padding: 8px 12px;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    background: var(--surface);
+}
+
+.score-test-result table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.score-test-result th,
+.score-test-result td {
+    padding: 4px 6px;
+    border-bottom: 1px solid var(--border);
+}
+
+.score-test-result th:not(:first-child),
+.score-test-result td:not(:first-child) {
+    text-align: right;
+}
+
 .welcome {
     display: grid;
     gap: 6px;
@@ -142,6 +173,10 @@
 
 .msg.knockout {
     /* 无颜色 — 被击倒 */
+}
+
+.msg.dialogue {
+    font-style: italic;
 }
 
 .row.separator {
@@ -271,3 +306,6 @@
     line-height: 1.4;
     font-weight: 700;
 }
+
+.battle-result-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.battle-result-actions button { min-height: 36px; }

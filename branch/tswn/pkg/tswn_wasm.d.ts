@@ -299,7 +299,7 @@ export type UpdateTypeView = "win" | "none" | "next_line";
 /**
  * 消息语气：用于回放展示的分级。
  */
-export type MessageTone = "normal" | "damage" | "recover" | "knockout" | "status_exit";
+export type MessageTone = "dialogue" | "normal" | "damage" | "recover" | "knockout" | "status_exit";
 
 /**
  * 玩家元数据：ID、队伍索引、id_name 与图标键等。
@@ -426,9 +426,18 @@ export type BattleStatus = "running" | "finished" | "truncated";
 export type BattleStopReason = "winner" | "max_rounds" | "no_progress" | "paused";
 export type BattleMinionKind = "clone" | "summon" | "shadow" | "zombie";
 export type BattleUpdateType = "win" | "none" | "next_line";
-export type BattleTone = "normal" | "damage" | "recover" | "knockout" | "status_exit";
+export type BattleTone = "normal" | "damage" | "recover" | "knockout" | "status_exit" | "dialogue";
 export type BattleReplayTextPartKind = "text" | "highlight" | "player" | "data";
 export type BattleReplayOptions = BattleOptions;
+
+/** 各队名次的计数与百分比。行按输入队伍排列，第 0 列是第一名。 */
+export interface RankDistribution {
+    teams: string[][];
+    counts: number[][];
+    percentages: number[][];
+    total: number;
+    unresolved: number;
+}
 
 export interface BattleReplay {
     /** 受控单位逼停回放时是等待指令的实体 id；非暂停时不出现。 */
@@ -583,9 +592,21 @@ export class BattleSession {
     free(): void;
     [Symbol.dispose](): void;
     /**
+     * 返回未决数与按输入队伍、名次展开的计数。
+     */
+    current_rank_batch(start: number, count: number): Uint32Array;
+    /**
      * 返回当前边界的规范玩家快照数组。
      */
     current_states(): BattlePlayerState[];
+    /**
+     * 克隆当前边界分批续局，返回输入第一队胜、第二队胜、未决的次数。
+     */
+    current_win_rate_batch(start: number, count: number): Uint32Array;
+    /**
+     * 在推进前启用队伍淘汰顺序记录。
+     */
+    enable_rank_tracking(): void;
     /**
      * 已发出的可见帧数。
      */
@@ -635,7 +656,11 @@ export class BattleSession {
     /**
      * 大逃杀在开局设置各角色当前 HP，最大 HP 保持原始构建值。
      */
-    set_initial_hp(packet: Uint32Array): void;
+    set_initial_hp(packet: Uint32Array | number[]): void;
+    /**
+     * 单个开局或帧末边界的采样上限。
+     */
+    static state_rate_max_samples(): number;
     /**
      * 当前战斗状态（序列化为 JS 值）。
      */
@@ -688,6 +713,19 @@ export class FightSession {
      * 胜者 ID 列表。
      */
     winner_ids(): WinnerIds;
+}
+
+/**
+ * 多队名次表的分批采样会话，每次 step 返回全部已采样对局的累计表。
+ */
+export class RankDistributionSession {
+    free(): void;
+    [Symbol.dispose](): void;
+    constructor(raw_input: string, eval_rq?: number | null);
+    /**
+     * 从下一局开始追加 count 场，可在 Worker 中按需读取中途结果。
+     */
+    step(count: number): RankDistribution;
 }
 
 /**
@@ -753,7 +791,7 @@ export function batch_rate(target_groups: string[], player_groups: string[], tot
 /**
  * 以正且有限的 target_factors 加权目标组；权重数组必须与目标组等长。
  */
-export function batch_rate_factored(target_groups: string[], target_factors: Float64Array, player_groups: string[], total_rounds: number, player_labels?: string[] | null, keep_rq?: boolean | null, thread?: number | null): CliBatchRateResult[];
+export function batch_rate_factored(target_groups: string[], target_factors: Float64Array | number[], player_groups: string[], total_rounds: number, player_labels?: string[] | null, keep_rq?: boolean | null, thread?: number | null): CliBatchRateResult[];
 
 /**
  * 同步收集规范回放为普通 JS 对象，并不是 JSON 字符串。
@@ -770,7 +808,7 @@ export function battle_replay(raw_input: string, options?: BattleOptions | null)
  * 「\[1\]的指定技能无法生效，改为普通攻击」；选不出目标时暂停并保留这一手。
  * 非法三元组、编号越界与不存在的行动者仍然抛 INVALID_ARGUMENT。
  */
-export function battle_replay_forced(raw_input: string, actions: Uint32Array, options?: BattleOptions | null): BattleReplay;
+export function battle_replay_forced(raw_input: string, actions: Uint32Array | number[], options?: BattleOptions | null): BattleReplay;
 
 /**
  * 用外部行动脚本收集回放；`actions` 是 `[actor, skill, packed]` 三元组。
@@ -780,7 +818,7 @@ export function battle_replay_forced(raw_input: string, actions: Uint32Array, op
  * `paused_actor`，此时 `stop_reason` 为 `"paused"`，但 `status` 仍是 `"running"`、
  * `finished` 为 false；追加指令后重新调用即可。脚本为空时与 [`battle_replay`] 等价。
  */
-export function battle_replay_with_actions(raw_input: string, actions: Uint32Array, options?: BattleOptions | null): BattleReplay;
+export function battle_replay_with_actions(raw_input: string, actions: Uint32Array | number[], options?: BattleOptions | null): BattleReplay;
 
 /**
  * 返回 tswn_core 的版本号。
@@ -835,7 +873,7 @@ export function group_win_rate_summary(target: string, against: string[], total_
 export function icon_info(name: string): CliIconInfo;
 
 /**
- * 返回按行排列的 16×16 RGBA 像素，共 1024 字节，可用于 ImageData。
+ * 返回按行排列的 RGBA 像素，可用于 ImageData。普通图标为 16×16，咦的徽章为 32×32。
  */
 export function name_to_icon_rgba(name: string): Uint8Array;
 
@@ -862,12 +900,17 @@ export function pair_rate(target_groups: string[], players: string[], teammates:
 /**
  * 对带靶子权重的搭档组合评分；head 控制最终汇总的头部搭档数量。
  */
-export function pair_rate_factored(target_groups: string[], target_factors: Float64Array, players: string[], teammates: string[], head: number, total_rounds: number, keep_rq?: boolean | null, thread?: number | null): CliPairRateResult[];
+export function pair_rate_factored(target_groups: string[], target_factors: Float64Array | number[], players: string[], teammates: string[], head: number, total_rounds: number, keep_rq?: boolean | null, thread?: number | null): CliPairRateResult[];
 
 /**
  * 逐行解析名字组为多行队伍文本数组；double_plus 为真使用 ++，否则使用 +。
  */
 export function parse_group_lines(content: string, double_plus?: boolean | null): string[];
+
+/**
+ * 用同一批对局统计各输入队伍的名次，百分比以总场数为分母。
+ */
+export function rank_distribution(raw_input: string, total_rounds: number, eval_rq?: number | null): RankDistribution;
 
 /**
  * 以 mode 指定单项评分，省略时用 normal；返回分数、胜场/总场、失败统计和耗时。
@@ -921,6 +964,7 @@ export interface InitOutput {
     readonly memory: WebAssembly.Memory;
     readonly __wbg_battlesession_free: (a: number, b: number) => void;
     readonly __wbg_fightsession_free: (a: number, b: number) => void;
+    readonly __wbg_rankdistributionsession_free: (a: number, b: number) => void;
     readonly __wbg_scoretestsession_free: (a: number, b: number) => void;
     readonly __wbg_winratesession_free: (a: number, b: number) => void;
     readonly batch_rate: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => [number, number, number, number];
@@ -928,7 +972,10 @@ export interface InitOutput {
     readonly battle_replay: (a: number, b: number, c: number) => [number, number, number];
     readonly battle_replay_forced: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
     readonly battle_replay_with_actions: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
+    readonly battlesession_current_rank_batch: (a: number, b: number, c: number) => [number, number, number, number];
     readonly battlesession_current_states: (a: number) => [number, number, number];
+    readonly battlesession_current_win_rate_batch: (a: number, b: number, c: number) => [number, number, number, number];
+    readonly battlesession_enable_rank_tracking: (a: number) => [number, number];
     readonly battlesession_frames_emitted: (a: number) => number;
     readonly battlesession_initial_states: (a: number) => [number, number, number];
     readonly battlesession_is_done: (a: number) => number;
@@ -941,6 +988,7 @@ export interface InitOutput {
     readonly battlesession_result: (a: number) => [number, number, number];
     readonly battlesession_rounds_advanced: (a: number) => number;
     readonly battlesession_set_initial_hp: (a: number, b: number, c: number) => [number, number];
+    readonly battlesession_state_rate_max_samples: () => number;
     readonly battlesession_status: (a: number) => [number, number, number];
     readonly battlesession_stop_reason: (a: number) => [number, number, number];
     readonly battlesession_submit_action: (a: number, b: number, c: number, d: number) => [number, number];
@@ -969,6 +1017,9 @@ export interface InitOutput {
     readonly pair_rate: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number, number, number];
     readonly pair_rate_factored: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number) => [number, number, number, number];
     readonly parse_group_lines: (a: number, b: number, c: number) => [number, number];
+    readonly rank_distribution: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
+    readonly rankdistributionsession_new: (a: number, b: number, c: number, d: number) => [number, number, number];
+    readonly rankdistributionsession_step: (a: number, b: number) => [number, number, number];
     readonly score: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number];
     readonly scoretestsession_new: (a: number, b: number, c: number) => [number, number, number];
     readonly scoretestsession_progress: (a: number) => [number, number, number];
@@ -992,8 +1043,8 @@ export interface InitOutput {
     readonly __wbindgen_free: (a: number, b: number, c: number) => void;
     readonly __wbindgen_externrefs: WebAssembly.Table;
     readonly __externref_table_alloc: () => number;
-    readonly __externref_table_dealloc: (a: number) => void;
     readonly __externref_drop_slice: (a: number, b: number) => void;
+    readonly __externref_table_dealloc: (a: number) => void;
     readonly __wbindgen_start: () => void;
 }
 

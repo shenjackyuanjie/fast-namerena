@@ -253,15 +253,12 @@ button:hover {
 .plist-subtitle,
 .plist-meta,
 .version-note,
-.input-note,
-.winner-note,
-.winner-subnote {
+.input-note {
     font-size: 12px;
     line-height: 1.5;
 }
 
-.plist-subtitle,
-.winner-subnote {
+.plist-subtitle {
     opacity: 0.9;
 }
 

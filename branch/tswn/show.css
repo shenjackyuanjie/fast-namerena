@@ -1,26 +1,121 @@
 /* 按原始层叠顺序组织主题、角色、正文与面板；保持分发入口不变。 */
 @import url("./show-base.css");
 @import url("./show-players.css");
-@import url("./show-replay.css");
+@import url("./show-replay.css?v=0.5.13");
 @import url("./show-panels.css");
+@import url("./show-settings.css?v=20261202-background");
+
+.rate-options, .rate-options label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.rate-options { flex-wrap: wrap; font-size: 13px; }
+.rate-options input[type=checkbox] { width: auto; }
+.rate-options input[type=number] { width: 5.5em; }
+/* 胜率面板的布局、队伍徽标与图表样式沿用 KODU16。 */
+.rate-window { position: absolute; left: 12px; bottom: 12px; z-index: 3; width: min(370px, calc(100% - 24px)); max-height: min(65vh, calc(100% - 16px)); display: flex; flex-direction: column; overflow: hidden; padding: 0; border: 1px solid var(--border); border-radius: 10px; background: var(--paper); color: var(--ink); font-size: 14px; box-shadow: 0 3px 14px #0003; }
+.rate-window[hidden] { display: none; }
+/* 只有标题栏和缩放角接管指针，正文图表与历史滑块保持原有行为。 */
+.rate-window-header { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; border-bottom: 1px solid var(--border); cursor: move; touch-action: none; user-select: none; }
+.rate-window-header button { font-size: 12px; padding: 2px 6px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface-strong); color: var(--ink); box-shadow: none; cursor: pointer; }
+.rate-window-actions { display: flex; align-items: center; gap: 6px; }
+.rate-window-header button:disabled { opacity: .45; cursor: not-allowed; background: var(--surface-soft); }
+.rate-window-content { min-height: 0; overflow: auto; padding: 10px 12px 22px; flex: 1 1 auto; }
+.rate-window-resize { position: absolute; bottom: 2px; right: 2px; width: 20px; height: 20px; cursor: nwse-resize; touch-action: none; background: repeating-linear-gradient(135deg, transparent 0 4px, var(--muted) 4px 5px); clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+.rate-team { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; }
+/* 只给右侧胜率数字着浅色；等待状态使用中性底色。 */
+.rate-value { align-self: flex-start; flex: 0 0 auto; min-width: 78px; padding: 5px 9px; border: 1px solid hsl(var(--rate-hue) 55% 73%); border-radius: 7px; background: hsl(var(--rate-hue) 75% 90%); color: #111; white-space: nowrap; text-align: center; font-variant-numeric: tabular-nums; }
+.rate-value.is-pending { background: #f1f3f5; border-color: #cbd1d6; }
+.rate-member { display: flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
+.rate-member img { width: 24px; height: 24px; image-rendering: pixelated; }
+
+/* 蓝色折线只读取缓存；透明大点击区让节点在触屏和鼠标下都易选中。 */
+.rate-chart { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+.rate-chart-title { font-weight: 600; margin-bottom: 5px; }
+.rate-chart-plot > svg { display: block; width: 100%; overflow: visible; }
+.rate-chart-node { cursor: pointer; outline: none; }
+.rate-chart-hit { fill: transparent; }
+.rate-chart-dot { fill: #2484e4; stroke: var(--surface-strong); stroke-width: 1.5; }
+.rate-chart-node.is-current .rate-chart-dot, .rate-chart-node:hover .rate-chart-dot, .rate-chart-node:focus .rate-chart-dot { fill: #0856b6; stroke: #0856b6; stroke-width: 3; }
+.rate-chart-node.is-current .rate-chart-dot { r: 5px; }
+.rate-chart-tip, .rate-chart-window { font-size: 12px; line-height: 1.5; min-height: 18px; }
+.rate-chart-nav { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.rate-chart-nav input[type="range"] { flex: 1; min-width: 0; width: auto; padding: 0; accent-color: #2484e4; }
+.rate-chart-nav button { flex: 0 0 auto; border-radius: 5px; font-size: 12px; padding: 3px 6px; color: var(--ink); background: var(--surface-strong); border: 1px solid var(--border); box-shadow: none; }
+
+
+.rate-window-content[hidden], .rate-window.is-collapsed .rate-window-resize { display: none; }
+.rate-window.is-collapsed { height: auto !important; }
+.rate-window[style*="height:"] { max-height: calc(100% - 16px); }
+.rate-window-header .rate-collapse { padding: 0; color: inherit; background: transparent; border: 0; border-radius: 0; font: inherit; cursor: inherit; }
+.rate-window-header .rate-collapse:focus-visible { outline: 2px solid var(--sky-3); }
+.rate-team > div { min-width: 0; }
+.rate-member img { flex: 0 0 24px; }
+.rate-plot { aspect-ratio: 340 / 168; }
+.rate-chart-plot image { image-rendering: pixelated; }
+.rate-multi-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 10px 0; }
+.rate-multi-modes button { padding: 4px 8px; border: 1px solid var(--border); border-radius: 5px; color: var(--ink); background: var(--surface-strong); box-shadow: none; font-size: 12px; }
+.rate-multi-modes button[aria-pressed="true"] { border-color: #2484e4; color: #fff; background: #2484e4; }
+.rate-multi-axis, .rate-multi-note { color: var(--muted); font-size: 12px; }
+.rate-multi-row { margin: 10px 0; }
+.rate-multi-label { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.rate-multi-label > div { min-width: 0; }
+.rate-multi-row strong { flex: none; font-variant-numeric: tabular-nums; }
+.rate-multi-bar-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) 8ch; }
+.rate-multi-avatar { width: 24px; height: 24px; image-rendering: pixelated; }
+.rate-multi-team { padding: 0; border: 0; border-radius: 4px; background: none; box-shadow: none; line-height: 0; }
+.rate-multi-team[aria-pressed="true"] { outline: 2px solid #2484e4; outline-offset: 2px; }
+.rate-multi-picker { display: flex; flex-wrap: wrap; gap: 9px; margin: 10px 2px 4px; }
+.rate-multi-axis { overflow-wrap: anywhere; }
+.rate-multi-line svg { width: 100%; height: auto; display: block; }
+.rate-multi-line [data-cursor], .rate-multi-radar [data-team] { cursor: pointer; }
+.rate-multi-bar-row strong { line-height: 24px; text-align: right; white-space: nowrap; }
+.rate-multi-track { height: 24px; }
+.rate-multi-bar { height: 100%; border-radius: 5px; }
+.rate-multi-radar { max-width: 250px; margin: 0 auto; }
+.rate-multi-radar svg { display: block; width: 100%; height: auto; font-family: sans-serif; }
+
+#rateExport {
+    box-sizing: border-box;
+    width: min(96vw, 960px);
+    max-height: 96dvh;
+    padding: 10px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--ink);
+}
+#rateExport::backdrop { background: rgb(0 0 0 / 55%); }
+#rateExport img { display: block; width: 100%; max-height: 72dvh; object-fit: contain; }
+#rateExport form { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+#rateExport a { color: inherit; }
+
+@media (max-height: 560px) {
+    #inputPanel { min-height: 0; max-height: calc(100dvh - 12px); overflow-y: auto; }
+    .detail-panel { min-height: 0; max-height: calc(100dvh - 12px); }
+    #inputPanel #textdiv { min-height: 54px; }
+    #inputPanel .goBar { flex-shrink: 0; }
+}
 
 .version-marker {
-    position: absolute;
-    top: 10px;
-    left: 12px;
-    z-index: 4;
-    display: inline-flex;
-    gap: 10px;
-    padding: 4px 10px;
-    background: var(--surface-soft);
-    border: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
 }
 
 @media (max-width: 900px) {
+    #input_name, #rateSamples { font-size: 16px; }
+    .main {
+        display: grid;
+        grid-template-rows: minmax(0, 1fr) auto;
+    }
     .hlist {
         position: relative;
         width: 100%;
         max-height: 42vh;
+        flex: 0 1 auto;
         border-right: none;
         border-bottom: 1px solid var(--sky-1);
     }
@@ -29,22 +124,38 @@
         position: relative;
         inset: auto;
         width: 100%;
-        min-height: 58vh;
+        flex: 1 1 0;
+        min-height: 0;
     }
 
     .battle-stage {
-        overflow: auto;
+        position: relative;
+        inset: auto;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
     }
 
     .right-controls {
-        right: 12px;
-        bottom: 12px;
+        position: relative;
+        inset: auto;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 4px;
+        padding: 4px max(6px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom));
+        background: var(--paper);
+    }
+    .step-controls, .step-controls[hidden], .controlbar {
+        display: flex;
+        gap: 4px;
     }
 }
 
 @media (max-width: 640px) {
     .controlbar {
-        max-width: calc(100vw - 24px);
+        max-width: 100%;
         flex-wrap: wrap;
     }
 }

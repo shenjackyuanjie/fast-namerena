@@ -76,6 +76,7 @@ h1 {
 }
 
 .panel {
+    min-width: 0;
     background: var(--panel);
     border: 1px solid rgba(214, 200, 177, 0.8);
     border-radius: 22px;
@@ -131,6 +132,7 @@ h1 {
 
 .mode-panel {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 14px;
 }
 
@@ -271,6 +273,11 @@ table {
     font-size: 14px;
 }
 
+.state-table-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
 th,
 td {
     padding: 9px 8px;
@@ -306,6 +313,6 @@ progress {
 
 @media (max-width: 920px) {
     .layout {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 }

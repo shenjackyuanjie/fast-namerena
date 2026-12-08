@@ -3,6 +3,7 @@
 export const memory: WebAssembly.Memory;
 export const __wbg_battlesession_free: (a: number, b: number) => void;
 export const __wbg_fightsession_free: (a: number, b: number) => void;
+export const __wbg_rankdistributionsession_free: (a: number, b: number) => void;
 export const __wbg_scoretestsession_free: (a: number, b: number) => void;
 export const __wbg_winratesession_free: (a: number, b: number) => void;
 export const batch_rate: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => [number, number, number, number];
@@ -10,7 +11,10 @@ export const batch_rate_factored: (a: number, b: number, c: number, d: number, e
 export const battle_replay: (a: number, b: number, c: number) => [number, number, number];
 export const battle_replay_forced: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
 export const battle_replay_with_actions: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
+export const battlesession_current_rank_batch: (a: number, b: number, c: number) => [number, number, number, number];
 export const battlesession_current_states: (a: number) => [number, number, number];
+export const battlesession_current_win_rate_batch: (a: number, b: number, c: number) => [number, number, number, number];
+export const battlesession_enable_rank_tracking: (a: number) => [number, number];
 export const battlesession_frames_emitted: (a: number) => number;
 export const battlesession_initial_states: (a: number) => [number, number, number];
 export const battlesession_is_done: (a: number) => number;
@@ -23,6 +27,7 @@ export const battlesession_paused_actor: (a: number) => number;
 export const battlesession_result: (a: number) => [number, number, number];
 export const battlesession_rounds_advanced: (a: number) => number;
 export const battlesession_set_initial_hp: (a: number, b: number, c: number) => [number, number];
+export const battlesession_state_rate_max_samples: () => number;
 export const battlesession_status: (a: number) => [number, number, number];
 export const battlesession_stop_reason: (a: number) => [number, number, number];
 export const battlesession_submit_action: (a: number, b: number, c: number, d: number) => [number, number];
@@ -51,6 +56,9 @@ export const namer_pf: (a: number, b: number, c: number, d: number, e: number, f
 export const pair_rate: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number, number, number];
 export const pair_rate_factored: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number) => [number, number, number, number];
 export const parse_group_lines: (a: number, b: number, c: number) => [number, number];
+export const rank_distribution: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
+export const rankdistributionsession_new: (a: number, b: number, c: number, d: number) => [number, number, number];
+export const rankdistributionsession_step: (a: number, b: number) => [number, number, number];
 export const score: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number];
 export const scoretestsession_new: (a: number, b: number, c: number) => [number, number, number];
 export const scoretestsession_progress: (a: number) => [number, number, number];
@@ -74,6 +82,6 @@ export const __wbindgen_realloc: (a: number, b: number, c: number, d: number) =>
 export const __wbindgen_free: (a: number, b: number, c: number) => void;
 export const __wbindgen_externrefs: WebAssembly.Table;
 export const __externref_table_alloc: () => number;
-export const __externref_table_dealloc: (a: number) => void;
 export const __externref_drop_slice: (a: number, b: number) => void;
+export const __externref_table_dealloc: (a: number) => void;
 export const __wbindgen_start: () => void;

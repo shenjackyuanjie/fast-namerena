@@ -7,7 +7,7 @@ const SEEK_CHECKPOINT_FRAME_INTERVAL = 20;
 const NORMAL_RESULT_REVEAL_DELAY_MS = 1500;
 const TURBO_YIELD_VISIBLE_CHUNKS = 24;
 
-export function createShowPlayback(state, { playerList, battleRows, endPanel, headerMeta, plistMeta, normalBtn, fastBtn, pauseBtn, shareBtn, stepControls, stepBackEventBtn, stepForwardEventBtn, stepBackFrameBtn, stepForwardFrameBtn, rememberPlayers, clearPlayerHighlight, closePanel, visibleStatesForCursor }) {
+export function createShowPlayback(state, { playerList, battleRows, headerMeta, plistMeta, normalBtn, fastBtn, pauseBtn, shareBtn, stepControls, stepBackEventBtn, stepForwardEventBtn, stepBackFrameBtn, stepForwardFrameBtn, rememberPlayers, clearPlayerHighlight, visibleStatesForCursor }) {
   function stopPlaybackLoop() {
     state.playbackLoopToken += 1;
   }
@@ -153,7 +153,6 @@ export function createShowPlayback(state, { playerList, battleRows, endPanel, he
   function resetPlaybackView(replay) {
     replay = state.battleDisplay.battle(replay);
     clearPlayerHighlight();
-    closePanel(endPanel);
     state.currentVisibleStates = replay.initial_states;
     renderReplayIntro(
       replay,
@@ -174,7 +173,11 @@ export function createShowPlayback(state, { playerList, battleRows, endPanel, he
     }
     battleRows.insertAdjacentHTML(
       "beforeend",
-      `<section class="battle-result-block">${buildReplayResultTableHtml(state.battleDisplay.battle(replay))}</section>`,
+      `<section class="battle-result-block">${buildReplayResultTableHtml(state.battleDisplay.battle(replay))}
+        <div class="battle-result-actions">
+          <button type="button" data-result-action="replay">再播一次</button>
+          <button type="button" data-result-action="edit">重新输入</button>
+        </div></section>`,
     );
     scrollBattleToBottom();
     reportBattleMetrics();
@@ -205,7 +208,6 @@ export function createShowPlayback(state, { playerList, battleRows, endPanel, he
       return false;
     }
 
-    closePanel(endPanel);
     battleRows.innerHTML = checkpoint.battle_rows_html;
     playerList.innerHTML = checkpoint.player_list_html;
     if (checkpoint.seed_line) {
@@ -273,6 +275,7 @@ export function createShowPlayback(state, { playerList, battleRows, endPanel, he
     const wasFinished = state.playbackFinished;
     const targetCursor = Math.max(0, Math.min(cursor, state.currentPlan.totalChunks));
     state.playbackCursor = targetCursor;
+    state.liveRate?.seek(state.currentPlan, targetCursor);
     state.playbackFinished = state.currentBattle.source_done && state.playbackCursor >= state.currentPlan.totalChunks;
 
     if (forceReset) {
@@ -280,6 +283,7 @@ export function createShowPlayback(state, { playerList, battleRows, endPanel, he
       appendChunksBetween(0, targetCursor);
     } else if (targetCursor === previousCursor && wasFinished === state.playbackFinished) {
       // 游标没动且完成状态没变，无需重新渲染
+      syncPlaybackUi();
       return;
     } else if (targetCursor !== previousCursor) {
       if (!wasFinished && targetCursor > previousCursor) {
@@ -383,6 +387,7 @@ export function createShowPlayback(state, { playerList, battleRows, endPanel, he
       state.playbackCursor += 1;
 
       if (state.playbackCursor >= framePlan.end) {
+        state.liveRate?.seek(state.currentPlan, state.playbackCursor);
         renderFrameSidebar(framePlan);
         maybeStoreFrameCheckpoint(framePlan);
       }

@@ -345,8 +345,8 @@ async function main() {
 
                 const result = session.result();
                 winRateProgress.value = 100;
-                winRatePercent.textContent = `${result.percent.toFixed(3)}%`;
-                winRateText.textContent = `完成: wins=${result.wins}, rounds=${result.rounds_done}/${result.total_rounds}, init=${result.timing?.init_nanos ?? 0}ns, fight=${result.timing?.fight_nanos ?? 0}ns`;
+                winRatePercent.textContent = "100%";
+                winRateText.textContent = `胜率 ${result.percent.toFixed(3)}% · 胜 ${result.wins} 场，共 ${result.rounds_done}/${result.total_rounds} 场，init=${result.timing?.init_nanos ?? 0}ns，fight=${result.timing?.fight_nanos ?? 0}ns`;
                 setStatus("WinRateSession 已完成。");
             } catch (error) {
                 setStatus(formatError(error), true);

@@ -1,0 +1,76 @@
+/* 挑战菜单的四列布局来自 KODU16。 */
+.settings-sidebar {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: var(--settings-width);
+    overflow-y: auto;
+    color: var(--ink);
+    background: var(--sidebar-bg);
+    border-left: 1px solid var(--sky-1);
+}
+.settings-sidebar .plist-header { display: flex; align-items: center; justify-content: space-between; }
+.side-controls { display: flex; flex-direction: column; align-items: stretch; padding: 14px 16px; gap: 12px; }
+.side-controls .input-note { margin: 0; color: var(--ink); font-size: 13px; }
+.boss-option { display: flex; align-items: center; gap: 6px; }
+.boss-option input { width: auto; }
+.mobile-settings-open, .mobile-settings-close, .settings-toggle { display: none; }
+@media (min-width: 901px) {
+    #showApp { --sidebar-width: clamp(268px, 30vw, 360px); --settings-width: clamp(210px, 23vw, 360px); }
+    #showApp.settings-collapsed { --settings-width: 0px; }
+    .settings-collapsed .settings-sidebar { display: none; }
+    .settings-sidebar .plist-header { min-height: 48px; padding-right: 54px; }
+    .settings-toggle { display: inline-flex; position: absolute; top: 7px; right: 10px; z-index: 6; }
+    .settings-toggle[aria-expanded="false"] { background: linear-gradient(180deg, var(--sky-3), var(--sky-1)); }
+    .settings-toggle[aria-expanded="false"] svg { transform: rotate(180deg); }
+    .settings-collapsed .pbody-header { padding-right: 56px; }
+    .hbody { right: var(--settings-width); }
+    #inputPanel {
+        left: var(--sidebar-width);
+        right: var(--settings-width);
+        width: min(760px, calc(100% - var(--sidebar-width) - var(--settings-width) - 24px));
+        height: calc(100% - 32px);
+        max-height: calc(100% - 32px);
+        min-height: 0;
+    }
+}
+@media (max-width: 900px) {
+    .mobile-settings-open { display: inline-block; }
+    .mobile-settings-close { display: inline-flex; }
+    .settings-sidebar {
+        display: none;
+        position: absolute;
+        z-index: 8;
+        width: min(360px, calc(100% - 20px));
+        box-shadow: -4px 0 16px #0003;
+    }
+    .settings-sidebar.is-open { display: block; }
+    #inputPanel { overflow-y: auto; }
+    #inputPanel #textdiv { min-height: 96px; }
+    #inputPanel .goBar { flex-shrink: 0; }
+    #inputPanel .settings-sidebar {
+        position: relative;
+        inset: auto;
+        z-index: auto;
+        width: 100%;
+        flex: none;
+        border: 1px solid var(--sky-1);
+        border-radius: 6px;
+        box-shadow: none;
+    }
+    #inputPanel .settings-sidebar .side-controls { padding: 10px; gap: 8px; }
+    .dock-settings { margin-right: auto; }
+}
+.boss-picker-trigger { display: flex; align-items: center; gap: 8px; min-height: 44px; width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--paper); color: var(--ink); text-align: left; box-shadow: none; }
+.boss-picker-trigger img, .boss-choice img { flex: 0 0 24px; image-rendering: pixelated; }
+.boss-picker-arrow { margin-left: auto; }
+.boss-choice-list { position: fixed; z-index: 40; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; align-content: start; overflow: auto; overscroll-behavior: contain; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--paper); box-shadow: 0 6px 22px #0004; }
+.boss-choice-list[hidden] { display: none; }
+.boss-choice { display: flex; align-items: center; gap: 5px; min-width: 0; min-height: 54px; padding: 6px; border: 3px solid transparent; border-radius: 5px; background: var(--paper); color: var(--ink); box-shadow: none; text-align: left; font-size: 12px; }
+.boss-choice span { min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }
+.boss-choice[aria-selected="true"] { border-color: #1976d2; font-weight: 700; background: var(--surface-strong); }
+.boss-choice:disabled, .boss-picker-trigger:disabled { opacity: .5; cursor: default; }
+.boss-choice:focus-visible, .boss-picker-trigger:focus-visible { outline: 2px solid #1976d2; outline-offset: 1px; }
+
+@media (max-width: 420px) {
+    .boss-choice-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
