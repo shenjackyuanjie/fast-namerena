@@ -8176,7 +8176,7 @@ var Y = {
 Y.RC4.prototype = {
     bd(a, b) {
         // init
-        var s, r, q, p, o, n, m, l = Array.from({ length: 256 })
+        var s, r, q, p, o, n, m, l = new Array(256)
         l.fixed$length = Array
         l = this.c = H.b(l, t.i)
         for (s = 0; s < 256; ++s) l[s] = s
